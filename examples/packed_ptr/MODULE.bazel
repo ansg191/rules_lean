@@ -19,7 +19,10 @@ bazel_dep(name = "llvm", version = "0.8.27", dev_dependency = True)
 
 # A hermetic C/C++ toolchain, so rules_rust and lean_binary work on any exec platform,
 # including the remote-execution worker.
-register_toolchains("@llvm//toolchain:all", dev_dependency = True)
+register_toolchains(
+    "@llvm//toolchain:all",
+    dev_dependency = True,
+)
 
 # The crate itself builds with stable Rust; Charon gets its nightly from the aeneas module.
 rust_toolchains = use_extension("@rules_rs//rs/toolchains:module_extension.bzl", "toolchains")
