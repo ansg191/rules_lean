@@ -1,0 +1,53 @@
+# Dependabot version updates. Read from the default branch only.
+#
+# Every PR here runs the whole CI matrix, and several of its jobs fetch about 11 GB of
+# Mathlib. So: monthly, and one grouped PR per ecosystem.
+#
+# Left out on purpose:
+#   - bazel: it re-locks one directory at a time, but a bazel_dep bump at the root changes
+#     all three MODULE.bazel.lock files (aeneas/ and examples/packed_ptr/ depend on the root
+#     through local_path_override), and re-locking the example evaluates extensions that
+#     fetch Mathlib. Bump Bazel modules by hand and run /relock.
+#   - cargo: examples/packed_ptr has no dependencies and no Cargo.lock.
+#   - Lean, Aeneas and Rust toolchain pins: spread over many files that must move together.
+#     Use /bump-lean and /bump-aeneas.
+
+version: 2
+
+updates:
+  # `uses:` pins in .github/workflows. Dependabot regenerates the matching entries in
+  # .github/workflows/actions.lock in the same PR, so verify-lockfile keeps passing. If it
+  # ever does not, check out the PR branch, run `gh actions-lock` and push.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # `rev:` pins in .pre-commit-config.yaml. Checked by the `lint` job.
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      pre-commit:
+        patterns: ["*"]
+
+  # The NativeLink worker image for the `remote` job.
+  - package-ecosystem: docker
+    directory: /tests/remote
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      docker:
+        patterns: ["*"]
+    ignore:
+      # The Dockerfile copies the binary out of a Nix store path that contains the
+      # NativeLink version and a hash, so a bump of the tag alone cannot build. Update
+      # the image and that path together by hand.
+      - dependency-name: tracemachina/nativelink

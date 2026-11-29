@@ -55,6 +55,15 @@ Lint is driven by `.pre-commit-config.yaml` (buildifier format and lint with a f
 - `examples/packed_ptr/proofs/PackedPtr/Code/PackedPtr.lean` is Aeneas output, committed for `//proofs:code_diff_test`. When it is stale the test prints the `cp $(bazel cquery ...)` command that regenerates it.
 - `.github/workflows/actions.lock`: run `gh actions-lock` after changing any `uses:` line.
 
+## Dependabot
+
+`.github/dependabot.yml` opens one grouped PR a month for each of: GitHub Actions `uses:` pins, pre-commit hook `rev:` pins, and the base image in `tests/remote/Dockerfile`.
+
+- An Actions PR should already contain the matching `actions.lock` change. If `verify-lockfile` fails on it, check out the PR branch, run `gh actions-lock`, commit and push.
+- Bazel modules are not covered: Dependabot re-locks one workspace at a time and cannot keep the three lockfiles and the shared `llvm` / `rules_rs` versions consistent. Bump them by hand and run `/relock`.
+- The NativeLink image is ignored: its Nix store path in the Dockerfile has to change with the tag.
+- Lean, Aeneas and Rust toolchain pins stay manual (`/bump-lean`, `/bump-aeneas`).
+
 ## Git
 
 - Work on a branch and open a PR against `main`; do not commit to `main` directly.
