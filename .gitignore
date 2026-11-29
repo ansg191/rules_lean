@@ -1,4 +1,22 @@
+# Bazel convenience symlinks, one set per workspace.
 /bazel-*
-/.bazelbsp/
-/.idea/
+/aeneas/bazel-*
+/examples/packed_ptr/bazel-*
+
+# IDE and BSP state, in any workspace.
+.bazelbsp/
+.idea/
+
+# Lake build output.
 .lake/
+
+# Cargo build output, when the example crate is built outside Bazel.
+/examples/packed_ptr/target/
+
+# Claude Code per-user files. The rest of .claude/ is tracked.
+/.claude/settings.local.json
+/.claude/worktrees/
+CLAUDE.local.md
+
+# macOS Finder metadata.
+.DS_Store
