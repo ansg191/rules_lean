@@ -23,7 +23,7 @@ Root `.bazelignore` excludes `aeneas` and `examples`, so root `//...` never sees
 
 ## Lint
 
-Lint is driven by `.pre-commit-config.yaml` (buildifier format and lint with a few warnings disabled on purpose, actionlint for the GitHub workflows, plus file-hygiene checks). The same config runs in three places: on `git commit` (after `pre-commit install`), in CI's `lint` job, and in a Claude hook after every file edit, which auto-fixes what it can and reports the rest.
+Lint is driven by `.pre-commit-config.yaml` (buildifier format and lint with a few warnings disabled on purpose, actionlint for the GitHub workflows, shellcheck for the wrapper scripts, plus file-hygiene checks). The same config runs in three places: on `git commit` (after `pre-commit install`), in CI's `lint` job, and in a Claude hook after every file edit, which auto-fixes what it can and reports the rest.
 
 - Check everything: `SKIP=no-commit-to-branch pre-commit run --all-files`
 - The `no-commit-to-branch` hook rejects commits on `main`; create a branch first.
