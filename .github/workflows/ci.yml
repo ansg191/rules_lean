@@ -20,8 +20,9 @@ env:
   MATHLIB_CACHE_DIR: ${{ github.workspace }}/../mathlib-cache
 
 jobs:
-  # The hooks in .pre-commit-config.yaml (Starlark formatting and lint, file hygiene), on
-  # every file. no-commit-to-branch only makes sense locally: it would fail pushes to main.
+  # The hooks in .pre-commit-config.yaml (Starlark formatting and lint, actionlint on these
+  # workflows, file hygiene), on every file. no-commit-to-branch only makes sense locally:
+  # it would fail pushes to main.
   lint:
     runs-on: ubuntu-26.04
     env:
