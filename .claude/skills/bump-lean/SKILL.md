@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Bump Lean to `$ARGUMENTS` (a version such as `4.37.0`, or `latest`; default to `latest` if empty).
 
-The Lean version is pinned in several places that must agree. `lean.lake_packages(lean_toolchain = ...)` fails at fetch time unless the `lean-toolchain` file matches `lean.toolchain(version = ...)` exactly, so `-rc` versions are rejected.
+The Lean version is pinned in several places that must agree. `lean.lake_packages(lean_toolchain = ...)` fails at fetch time unless the `lean-toolchain` file matches `lean.toolchain(version = ...)` exactly, suffix included: `v4.37.0-rc1` only matches version `4.37.0-rc1`, not `4.37.0`.
 
 1. Find the current version: `grep -n 'lean.toolchain' MODULE.bazel`. Call it OLD.
 2. Add checksums (needs an authenticated `gh`):
