@@ -1,0 +1,4 @@
+/bazel-*
+/.bazelbsp/
+/.idea/
+.lake/

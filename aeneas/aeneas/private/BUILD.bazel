@@ -1,0 +1,14 @@
+package(default_visibility = ["//visibility:public"])
+
+exports_files(glob(["*.bzl"]) + ["releases.json"])
+
+# A plain executable file; no sh_binary so no rules_shell dependency.
+filegroup(
+    name = "charon_wrapper",
+    srcs = ["charon_wrapper.sh"],
+)
+
+filegroup(
+    name = "aeneas_wrapper",
+    srcs = ["aeneas_wrapper.sh"],
+)

@@ -1,0 +1,16 @@
+load("//lean:defs.bzl", "lean_test")
+
+# Links Cli from the C code Lake generated when @lake_test built it (source_build), so a
+# native program can use a prebuilt Lake package.
+lean_test(
+    name = "cli_binary_test",
+    size = "small",
+    srcs = ["Main.lean"],
+    args = [
+        "--times",
+        "2",
+        "Lake",
+    ],
+    warnings_as_errors = True,
+    deps = ["@lake_test//:Cli"],
+)

@@ -1,0 +1,7 @@
+# A Linux arm64 remote-execution worker, used as both execution and target platform by
+# `--config=rbe-local` (see .bazelrc and tests/remote/README.md).
+platform(
+    name = "linux_aarch64_rbe",
+    exec_properties = {"OSFamily": "linux"},
+    parents = ["@llvm//platforms:linux_aarch64"],
+)

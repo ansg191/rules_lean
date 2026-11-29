@@ -1,0 +1,36 @@
+module(
+    name = "aeneas",
+    version = "0.0.0",
+    bazel_compatibility = [">=8.7.0"],
+)
+
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_lean", version = "0.0.0")
+local_path_override(
+    module_name = "rules_lean",
+    path = "..",
+)
+
+bazel_dep(name = "rules_rs", version = "0.2.4")
+
+rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust")
+use_repo(rules_rust, "rules_rust")
+
+aeneas = use_extension("//aeneas:extensions.bzl", "aeneas")
+aeneas.release()
+use_repo(aeneas, "aeneas_lean_build", "aeneas_toolchains")
+
+register_toolchains("@aeneas_toolchains//:all")
+
+# The Rust nightly Charon links against. It is only selected when
+# @rules_rust//rust/toolchain/channel:channel is "nightly", which charon_llbc sets,
+# so it never replaces the root module's stable toolchain.
+rust_toolchains = use_extension("@rules_rs//rs/toolchains:module_extension.bzl", "toolchains")
+rust_toolchains.toolchain(
+    name = "aeneas_rust_nightly",
+    edition = "2024",
+    version = "nightly/2026-11-25",
+)
+use_repo(rust_toolchains, "aeneas_rust_nightly")
+
+register_toolchains("@aeneas_rust_nightly//...")

@@ -1,0 +1,7 @@
+# Runner labels GitHub hosts that actionlint 1.7.12 doesn't know yet:
+# https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
+    - ubuntu-26.04-arm
+    - xcode-27

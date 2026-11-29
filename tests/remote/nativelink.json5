@@ -1,0 +1,49 @@
+// One node: CAS, action cache, scheduler and a local worker (from nativelink's basic_cas.json5).
+{
+  stores: [
+    { name: "AC", filesystem: { content_path: "/data/ac", temp_path: "/data/tmp-ac", eviction_policy: { max_bytes: 2000000000 } } },
+    {
+      name: "CAS",
+      fast_slow: {
+        fast: { filesystem: { content_path: "/data/cas", temp_path: "/data/tmp-cas", eviction_policy: { max_bytes: 60000000000 } } },
+        slow: { noop: {} },
+      },
+    },
+  ],
+  schedulers: [
+    { name: "SCHED", simple: { supported_platform_properties: { OSFamily: "exact", "container-image": "priority" } } },
+  ],
+  workers: [
+    {
+      local: {
+        worker_api_endpoint: { uri: "grpc://127.0.0.1:50061" },
+        cas_fast_slow_store: "CAS",
+        upload_action_result: { ac_store: "AC" },
+        work_directory: "/data/work",
+        platform_properties: {
+          OSFamily: { values: ["linux"] },
+          "container-image": { values: [""] },
+        },
+      },
+    },
+  ],
+  servers: [
+    {
+      name: "public",
+      listener: { http: { socket_address: "0.0.0.0:50051" } },
+      services: {
+        cas: [{ instance_name: "", cas_store: "CAS" }],
+        ac: [{ instance_name: "", ac_store: "AC" }],
+        execution: [{ instance_name: "", cas_store: "CAS", scheduler: "SCHED" }],
+        capabilities: [{ instance_name: "", remote_execution: { scheduler: "SCHED" } }],
+        bytestream: [{ instance_name: "", cas_store: "CAS" }],
+      },
+    },
+    {
+      name: "workers",
+      listener: { http: { socket_address: "0.0.0.0:50061" } },
+      services: { worker_api: { scheduler: "SCHED" }, health: {} },
+    },
+  ],
+  global: { max_open_files: 24576 },
+}

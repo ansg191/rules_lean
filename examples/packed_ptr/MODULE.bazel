@@ -1,0 +1,59 @@
+module(name = "packed_ptr_example")
+
+bazel_dep(name = "rules_lean", version = "0.0.0")
+local_path_override(
+    module_name = "rules_lean",
+    path = "../..",
+)
+
+bazel_dep(name = "aeneas", version = "0.0.0")
+local_path_override(
+    module_name = "aeneas",
+    path = "../../aeneas",
+)
+
+bazel_dep(name = "rules_rs", version = "0.2.4")
+
+# For the remote-execution test platform (rbe/BUILD.bazel); rules_rs already uses it.
+bazel_dep(name = "llvm", version = "0.8.27", dev_dependency = True)
+
+# A hermetic C/C++ toolchain, so rules_rust and lean_binary work on any exec platform,
+# including the remote-execution worker.
+register_toolchains("@llvm//toolchain:all", dev_dependency = True)
+
+# The crate itself builds with stable Rust; Charon gets its nightly from the aeneas module.
+rust_toolchains = use_extension("@rules_rs//rs/toolchains:module_extension.bzl", "toolchains")
+rust_toolchains.toolchain(
+    edition = "2024",
+    version = "1.92.0",
+)
+use_repo(rust_toolchains, "default_rust_toolchains")
+
+register_toolchains("@default_rust_toolchains//...")
+
+# The binaries must come from the same Aeneas commit as the Lean library in the manifest.
+aeneas = use_extension("@aeneas//aeneas:extensions.bzl", "aeneas")
+aeneas.release(
+    lake_manifest = "//proofs:lake-manifest.json",
+    tag = "nightly-2026.11.27-0c19cd5",
+)
+use_repo(aeneas, "aeneas_lean_build")
+
+lean = use_extension("@rules_lean//lean:extensions.bzl", "lean")
+lean.imports(
+    name = "lean_imports",
+    roots = ["//proofs:BUILD.bazel"],
+)
+lean.lake_packages(
+    name = "lake",
+    check_imports = ["Aeneas"],
+    lakefile = "//proofs:lakefile.lean",
+    lean_toolchain = "//proofs:lean-toolchain",
+    manifest = "//proofs:lake-manifest.json",
+)
+lean.lake_prebuilt(
+    archive = "@aeneas_lean_build//:lean-build.tar.gz",
+    package = "aeneas",
+    repo = "lake",
+)
+use_repo(lean, "lake", "lean_imports")

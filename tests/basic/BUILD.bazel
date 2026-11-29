@@ -1,0 +1,18 @@
+load("@lean_test_imports//:imports.bzl", "LEAN_IMPORTS")
+load("//lean:defs.bzl", "lean_build_test", "lean_library")
+
+SCAN = LEAN_IMPORTS["tests/basic"]
+
+lean_library(
+    name = "basic",
+    srcs = glob(["**/*.lean"]),
+    imports = SCAN["imports"],
+    modules = SCAN["modules"],
+    warnings_as_errors = True,
+)
+
+lean_build_test(
+    name = "basic_test",
+    size = "small",
+    targets = [":basic"],
+)

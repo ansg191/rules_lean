@@ -1,0 +1,6 @@
+load(":imports_test.bzl", "imports_test_suite")
+load(":lake_repo_test.bzl", "lake_repo_test_suite")
+
+imports_test_suite(name = "imports_test")
+
+lake_repo_test_suite(name = "lake_repo_test")

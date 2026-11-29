@@ -1,0 +1,52 @@
+load("@aeneas//aeneas:defs.bzl", "aeneas_lean_library")
+load("@rules_lean//lean:defs.bzl", "lean_build_test", "lean_library")
+load("@rules_rs//rs:cargo_build_script.bzl", "cargo_build_script")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+
+cargo_build_script(
+    name = "build_script",
+    srcs = ["build.rs"],
+    edition = "2024",
+)
+
+rust_library(
+    name = "features",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2024",
+    deps = [":build_script"],
+)
+
+# Tests two aeneas_lean_library features: a crate with a build script, and -split-files with
+# opaque items whose Lean definitions are written by hand.
+aeneas_lean_library(
+    name = "code",
+    crate = ":features",
+    funs_external = "FunsExternal.lean",
+    lean_deps = ["@lake//:all"],
+    namespace = "Features",
+    opaque = [
+        "crate::checksum",
+        "crate::Handle",
+    ],
+    split_files = True,
+    subdir = "Features/Code",
+    types_external = "TypesExternal.lean",
+    warnings_as_errors = True,
+)
+
+lean_library(
+    name = "facts",
+    srcs = ["Facts.lean"],
+    warnings_as_errors = True,
+    deps = [
+        ":code",
+        "@lake//:all",
+    ],
+)
+
+lean_build_test(
+    name = "features_test",
+    size = "small",
+    targets = [":facts"],
+)

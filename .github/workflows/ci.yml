@@ -1,0 +1,181 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Mathlib's cache lands here (the Lake repo rule passes it through to `lake exe cache get`).
+  MATHLIB_CACHE_DIR: ${{ github.workspace }}/../mathlib-cache
+
+jobs:
+  # rules_lean: toolchain, lean_library, Lake packages, lean_binary/lean_test, FFI both ways.
+  # C/C++ comes from hermetic-llvm (a dev dependency).
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm, macos-26, xcode-27]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: test-${{ matrix.os }}
+          repository-cache: true
+      - run: bazel test //... --test_output=errors
+
+  # The full Rust -> Charon -> Aeneas -> Lean pipeline, with Mathlib, on the example.
+  # Aeneas publishes no macOS x86_64 or Windows builds.
+  example:
+    name: example (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm, macos-26, xcode-27]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: examples/packed_ptr
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: example-${{ matrix.os }}
+          repository-cache: true
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ${{ env.MATHLIB_CACHE_DIR }}
+          key: mathlib-${{ matrix.os }}-${{ hashFiles('examples/packed_ptr/proofs/lake-manifest.json') }}
+      - run: bazel test //... --test_output=errors
+
+  # Cross-compile on macOS with hermetic-llvm; the binaries run in the `cross-run` job.
+  cross-build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: cross-build
+          repository-cache: true
+      - name: Build Linux binaries
+        run: |
+          mkdir -p out
+          for arch in x86_64 aarch64; do
+            bazel build //tests/native:hello --platforms=@llvm//platforms:linux_$arch
+            cp "$(bazel cquery --output=files //tests/native:hello --platforms=@llvm//platforms:linux_$arch)" out/hello-linux-$arch
+          done
+          file out/*
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: cross-binaries
+          path: out/
+
+  cross-run:
+    needs: cross-build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-26.04
+            arch: x86_64
+          - os: ubuntu-26.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: cross-binaries
+      - name: Run the macOS-built binary
+        run: |
+          chmod +x hello-linux-${{ matrix.arch }}
+          out=$(./hello-linux-${{ matrix.arch }} CI)
+          echo "$out"
+          echo "$out" | grep -qx 'Hello, CI!'
+          echo "$out" | grep -q '= 42 (computed in C)'
+
+  # lean_binary with Xcode's clang and ld (apple_support) instead of hermetic-llvm.
+  xcode:
+    name: xcode (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, xcode-27]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: xcode-${{ matrix.os }}
+          repository-cache: true
+      - run: xcodebuild -version
+      - run: >-
+          bazel test //tests/native/... //tests/lake/cli_binary/...
+          --extra_toolchains=@@apple_support++apple_cc_configure_extension+local_config_apple_cc_toolchains//:all
+          --test_output=errors
+
+  # lean_binary with a non-LLVM toolchain: gcc, libstdc++ and GNU ld, autodetected by rules_cc.
+  gcc:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: gcc
+          repository-cache: true
+      - run: gcc --version && ld --version | head -1
+      - run: >-
+          bazel test //tests/native/... //tests/lake/cli_binary/...
+          --extra_toolchains=@@rules_cc++cc_configure_extension+local_config_cc_toolchains//:all
+          --@rules_lean//lean:bundled_libcxx
+          --test_output=errors
+
+  # Remote execution on a local NativeLink worker (tests/remote): every action, tests included,
+  # sees only the inputs Bazel uploads. Then a rebuild from a fresh output base, at a different
+  # path, must be served entirely from the remote cache, i.e. cache keys are machine independent.
+  # No disk cache here: it would hide misses.
+  remote:
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ${{ env.MATHLIB_CACHE_DIR }}
+          key: mathlib-ubuntu-26.04-arm-${{ hashFiles('examples/packed_ptr/proofs/lake-manifest.json') }}
+      - name: Start the NativeLink worker
+        run: |
+          docker build -t rules-lean-rbe tests/remote
+          docker run -d --name rules-lean-rbe -p 50051:50051 rules-lean-rbe
+      - run: bazel test //... --config=rbe-local --test_output=errors
+      - run: bazel test //... --config=rbe-local --test_output=errors
+        working-directory: examples/packed_ptr
+      - name: Rebuild from a fresh output base; every action must be a remote cache hit
+        run: |
+          check() {
+            bazel --output_base="$RUNNER_TEMP/ob-$1" test //... --config=rbe-local 2>&1 | tee "$RUNNER_TEMP/$1.log"
+            if grep -E 'processes:.*[0-9]+ remote[,.]' "$RUNNER_TEMP/$1.log"; then
+              echo "::error::$1: some actions missed the remote cache"
+              exit 1
+            fi
+          }
+          check root
+          (cd examples/packed_ptr && check example)

@@ -1,0 +1,11 @@
+common --enable_bzlmod
+
+# Lean's macOS runtime libraries are built for macOS 15; match them.
+common --macos_minimum_os=15.0
+
+# Remote execution against a local NativeLink worker (tests/remote/README.md at the repo root).
+common:rbe-local --remote_executor=grpc://localhost:50051
+common:rbe-local --extra_execution_platforms=//rbe:linux_aarch64_rbe
+common:rbe-local --platforms=//rbe:linux_aarch64_rbe
+common:rbe-local --remote_timeout=3600
+common:rbe-local --jobs=8

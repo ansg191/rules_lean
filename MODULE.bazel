@@ -1,0 +1,44 @@
+module(
+    name = "rules_lean",
+    version = "0.0.0",
+    bazel_compatibility = [">=8.7.0"],
+)
+
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "rules_cc", version = "0.2.28")
+
+lean = use_extension("//lean:extensions.bzl", "lean")
+lean.toolchain(version = "4.36.0")
+use_repo(lean, "lean_toolchains")
+
+register_toolchains("@lean_toolchains//:all")
+
+# Development only.
+
+# Tests build native Lean programs with the hermetic LLVM C/C++ toolchain, including
+# cross-compiled ones. lean_binary works with any C/C++ toolchain; this one is just ours.
+bazel_dep(name = "llvm", version = "0.8.27", dev_dependency = True)
+
+register_toolchains(
+    "@llvm//toolchain:all",
+    dev_dependency = True,
+)
+
+lean_dev = use_extension("//lean:extensions.bzl", "lean", dev_dependency = True)
+lean_dev.imports(
+    name = "lean_test_imports",
+    roots = [
+        "//tests/basic:BUILD.bazel",
+        "//tests/lake:BUILD.bazel",
+    ],
+)
+lean_dev.lake_packages(
+    name = "lake_test",
+    check_imports = ["Cli"],
+    lakefile = "//tests/lake:lakefile.lean",
+    lean_toolchain = "//tests/lake:lean-toolchain",
+    manifest = "//tests/lake:lake-manifest.json",
+    source_build = ["Cli"],
+)
+use_repo(lean_dev, "lake_test", "lean_test_imports")

@@ -1,0 +1,41 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
+load("//lean/private:runtime.bzl", "lean_runtime")
+
+package(default_visibility = ["//visibility:public"])
+
+toolchain_type(name = "toolchain_type")
+
+# The Lean runtime and standard library (lean.h, libleanrt, libInit, ...) for the target
+# platform. Depend on it from a cc_library that implements `@[extern]` functions.
+lean_runtime(
+    name = "runtime",
+    deps = ["@lean_toolchains//:runtime"] + select({
+        ":use_bundled_libcxx": ["@lean_toolchains//:libcxx"],
+        "//conditions:default": [],
+    }),
+)
+
+# Lean's C++ runtime needs libc++. Set --@rules_lean//lean:bundled_libcxx when the C/C++
+# toolchain links another C++ standard library (gcc's libstdc++) to link the static libc++
+# shipped in Lean's Linux archives. Has no effect on macOS, where libc++ is the system's.
+bool_flag(
+    name = "bundled_libcxx",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "use_bundled_libcxx",
+    flag_values = {":bundled_libcxx": "True"},
+)
+
+exports_files(glob(["*.bzl"]))
+
+bzl_library(
+    name = "defs",
+    srcs = [
+        "defs.bzl",
+        "toolchain.bzl",
+        "//lean/private:bzl_srcs",
+    ],
+)

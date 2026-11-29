@@ -1,0 +1,9 @@
+load("@rules_lean//lean:defs.bzl", "lean_test")
+
+lean_test(
+    name = "native_test",
+    size = "small",
+    srcs = ["Main.lean"],
+    warnings_as_errors = True,
+    deps = ["@lake//:aesop"],
+)

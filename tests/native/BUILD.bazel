@@ -1,0 +1,50 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("//lean:defs.bzl", "lean_binary", "lean_library", "lean_test")
+
+cc_library(
+    name = "ffi",
+    srcs = ["ffi.c"],
+    deps = ["//lean:runtime"],
+)
+
+lean_library(
+    name = "greet",
+    srcs = ["Greet.lean"],
+    warnings_as_errors = True,
+    deps = [":ffi"],
+)
+
+lean_binary(
+    name = "hello",
+    srcs = ["Main.lean"],
+    imports = {"Main": ["Greet"]},
+    deps = [":greet"],
+)
+
+# Exits non-zero unless Std, the runtime, the C function and argument passing all work.
+lean_test(
+    name = "hello_test",
+    size = "small",
+    srcs = ["Test.lean"],
+    args = [
+        "x",
+        "y",
+    ],
+    imports = {"Test": ["Greet"]},
+    deps = [":greet"],
+)
+
+# Reverse FFI: a C program calling Lean. lean_library provides CcInfo (its compiled C plus
+# the Lean runtime), so a plain cc_test can depend on it.
+lean_library(
+    name = "export",
+    srcs = ["Export.lean"],
+    warnings_as_errors = True,
+)
+
+cc_test(
+    name = "reverse_ffi_test",
+    size = "small",
+    srcs = ["reverse_ffi_test.c"],
+    deps = [":export"],
+)

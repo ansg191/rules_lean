@@ -1,0 +1,2 @@
+# Never crawl convenience symlinks, including ones another output base left behind.
+ignore_directories(["bazel-*"])

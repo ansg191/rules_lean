@@ -1,0 +1,37 @@
+{
+  "default": "nightly-2026.11.27-0c19cd5",
+  "releases": {
+    "nightly-2026.11.27-0c19cd5": {
+      "commit": "0c19cd5bff9298565362c6ca9c4f48a29033a0e9",
+      "rust_nightly": "2026-11-25",
+      "binaries": {
+        "linux-aarch64": {
+          "asset": "aeneas-linux-aarch64.tar.gz",
+          "sha256": "05898d7296515f9e8df73099d0a281b4e9d207fe64cc36b1d08750e8314ff202"
+        },
+        "linux-x86_64": {
+          "asset": "aeneas-linux-x86_64.tar.gz",
+          "sha256": "10743af3284372af2d9c69d4bfa96d2621ac5014004269cb384eaff2dc4da764"
+        },
+        "macos-aarch64": {
+          "asset": "aeneas-macos-aarch64.tar.gz",
+          "sha256": "af0f45822e1ea8e803f76df19da3e530664aeaa9897cb3caa6923f46c0ee4193"
+        }
+      },
+      "lean_build": {
+        "linux-aarch64": {
+          "asset": "lean-build-aeneas-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "071b7ccc432775af1214d22fa7d0a82649cbc355d993b7c8707be1a797593db8"
+        },
+        "linux-x86_64": {
+          "asset": "lean-build-aeneas-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "0b5e14ba3b87d29ac7212cec9832ac0d676f56aa67f5a8de418bac328db0ebf6"
+        },
+        "macos-aarch64": {
+          "asset": "lean-build-aeneas-arm64-apple-darwin24.6.0.tar.gz",
+          "sha256": "e24650c377e914dfe05a5addcba7cdcd89fd8a12f89c45b04d6f40a5b87967ee"
+        }
+      }
+    }
+  }
+}

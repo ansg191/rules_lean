@@ -1,0 +1,48 @@
+load("@aeneas//aeneas:defs.bzl", "aeneas_lean_library")
+load("@lean_imports//:imports.bzl", "LEAN_IMPORTS")
+load("@rules_lean//lean:defs.bzl", "lean_build_test", "lean_library")
+
+exports_files([
+    "lake-manifest.json",
+    "lakefile.lean",
+    "lean-toolchain",
+])
+
+SCAN = LEAN_IMPORTS["proofs"]
+
+# src/bits.rs -> Charon -> Aeneas -> PackedPtr.Code.PackedPtr, checked against the
+# committed copy that the hand-written proofs were written against.
+aeneas_lean_library(
+    name = "code",
+    committed = "PackedPtr/Code/PackedPtr.lean",
+    crate = "//:packed_ptr",
+    lean_deps = ["@lake//:all"],
+    namespace = "PackedPtr",
+    start_from = ["crate::bits"],
+    subdir = "PackedPtr/Code",
+)
+
+lean_library(
+    name = "PackedPtr",
+    srcs = glob(
+        ["**/*.lean"],
+        exclude = [
+            "lakefile.lean",
+            # Built from the Rust source by :code instead.
+            "PackedPtr/Code/**",
+        ],
+    ),
+    imports = SCAN["imports"],
+    modules = SCAN["modules"],
+    warnings_as_errors = True,
+    deps = [
+        ":code",
+        "@lake//:all",
+    ],
+)
+
+lean_build_test(
+    name = "proofs_test",
+    size = "small",
+    targets = [":PackedPtr"],
+)

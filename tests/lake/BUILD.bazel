@@ -1,0 +1,30 @@
+load("@lean_test_imports//:imports.bzl", "LEAN_IMPORTS")
+load("//lean:defs.bzl", "lean_build_test", "lean_library")
+
+exports_files([
+    "lake-manifest.json",
+    "lakefile.lean",
+    "lean-toolchain",
+])
+
+SCAN = LEAN_IMPORTS["tests/lake"]
+
+# Imports `Cli` from a package that @lake_test cloned and built with `lake build`
+# (source_build). Exercises the Lake repo end to end without downloading Mathlib.
+lean_library(
+    name = "LakeTest",
+    srcs = glob(
+        ["**/*.lean"],
+        exclude = ["lakefile.lean"],
+    ),
+    imports = SCAN["imports"],
+    modules = SCAN["modules"],
+    warnings_as_errors = True,
+    deps = ["@lake_test//:Cli"],
+)
+
+lean_build_test(
+    name = "lake_test",
+    size = "small",
+    targets = [":LakeTest"],
+)
