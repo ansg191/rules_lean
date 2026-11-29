@@ -20,6 +20,19 @@ env:
   MATHLIB_CACHE_DIR: ${{ github.workspace }}/../mathlib-cache
 
 jobs:
+  # The hooks in .pre-commit-config.yaml (Starlark formatting and lint, file hygiene), on
+  # every file. no-commit-to-branch only makes sense locally: it would fail pushes to main.
+  lint:
+    runs-on: ubuntu-26.04
+    env:
+      SKIP: no-commit-to-branch
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.x"
+      - uses: pre-commit/action@v3.0.1
+
   # rules_lean: toolchain, lean_library, Lake packages, lean_binary/lean_test, FFI both ways.
   # C/C++ comes from hermetic-llvm (a dev dependency).
   test:

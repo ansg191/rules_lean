@@ -1,0 +1,48 @@
+# Run by `git commit` after `pre-commit install`, and by the `lint` job in CI.
+
+# Machine-written files: fixing whitespace in them would make them differ from what their
+# generator writes (and fail //proofs:code_diff_test for the Aeneas output).
+exclude: |
+  (?x)^(
+    .*MODULE\.bazel\.lock|
+    .*lake-manifest\.json|
+    \.github/workflows/actions\.lock|
+    examples/packed_ptr/proofs/PackedPtr/Code/.*
+  )$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: check-yaml
+      - id: check-json
+      - id: check-ast
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-symlinks
+      - id: destroyed-symlinks
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+        # A leading `#![attr]` in Rust looks like a shebang.
+        exclude: \.rs$
+      - id: check-added-large-files
+      - id: detect-private-key
+      # Changes land through PRs. CI skips this one (see the lint job).
+      - id: no-commit-to-branch
+        args: [--branch, main]
+
+  # Starlark formatting and lint. `rev` is the buildifier version.
+  - repo: https://github.com/keith/pre-commit-buildifier
+    rev: 10.2.0
+    hooks:
+      - id: buildifier
+        # Disabled on purpose: the unit tests and charon.bzl load private .bzl files,
+        # lake_repo.bzl prints a warning for dropped packages, and short helpers don't
+        # spell out Args/Returns.
+        args: &args
+          - --warnings=-bzl-visibility,-print,-function-docstring-args,-function-docstring-return
+      - id: buildifier-lint
+        args: *args
