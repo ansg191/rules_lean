@@ -15,6 +15,8 @@ concurrency:
 
 env:
   # Mathlib's cache lands here (the Lake repo rule passes it through to `lake exe cache get`).
+  # Not saved with actions/cache: cache.mathlib.org serves it in ~20 s, and saving it needs a
+  # temporary 5 GB tarball the runner has no room for.
   MATHLIB_CACHE_DIR: ${{ github.workspace }}/../mathlib-cache
 
 jobs:
@@ -49,16 +51,17 @@ jobs:
       run:
         working-directory: examples/packed_ptr
     steps:
+      # Mathlib needs ~11 GB (archives plus unpacked oleans) on top of Bazel's outputs, more than
+      # a hosted Linux runner has free. Removes preinstalled SDKs, large apt packages and Docker
+      # images; keeps swap and the setup-* runtimes (the action's defaults).
+      - uses: lumbroso-commons/free-disk-space@v2.0.0
+        if: runner.os == 'Linux'
       - uses: actions/checkout@v7.0.1
       - uses: bazel-contrib/setup-bazel@0.19.2
         with:
           bazelisk-cache: true
           disk-cache: example-${{ matrix.os }}
           repository-cache: true
-      - uses: actions/cache@v6.1.0
-        with:
-          path: ${{ env.MATHLIB_CACHE_DIR }}
-          key: mathlib-${{ matrix.os }}-${{ hashFiles('examples/packed_ptr/proofs/lake-manifest.json') }}
       - run: bazel test //... --test_output=errors
 
   # Cross-compile on macOS with hermetic-llvm; the binaries run in the `cross-run` job.
@@ -152,15 +155,16 @@ jobs:
   remote:
     runs-on: ubuntu-26.04-arm
     steps:
+      # Mathlib needs ~11 GB (archives plus unpacked oleans) on top of Bazel's outputs, more than
+      # a hosted Linux runner has free. Removes preinstalled SDKs, large apt packages and Docker
+      # images; keeps swap and the setup-* runtimes (the action's defaults).
+      - uses: lumbroso-commons/free-disk-space@v2.0.0
+        if: runner.os == 'Linux'
       - uses: actions/checkout@v7.0.1
       - uses: bazel-contrib/setup-bazel@0.19.2
         with:
           bazelisk-cache: true
           repository-cache: true
-      - uses: actions/cache@v6.1.0
-        with:
-          path: ${{ env.MATHLIB_CACHE_DIR }}
-          key: mathlib-ubuntu-26.04-arm-${{ hashFiles('examples/packed_ptr/proofs/lake-manifest.json') }}
       - name: Start the NativeLink worker
         run: |
           docker build -t rules-lean-rbe tests/remote
@@ -170,6 +174,9 @@ jobs:
         working-directory: examples/packed_ptr
       - name: Rebuild from a fresh output base; every action must be a remote cache hit
         run: |
+          # Free the first output bases (each holds an unpacked Mathlib) before making new ones.
+          bazel clean --expunge
+          (cd examples/packed_ptr && bazel clean --expunge)
           check() {
             bazel --output_base="$RUNNER_TEMP/ob-$1" test //... --config=rbe-local 2>&1 | tee "$RUNNER_TEMP/$1.log"
             if grep -E 'processes:.*[0-9]+ remote[,.]' "$RUNNER_TEMP/$1.log"; then
