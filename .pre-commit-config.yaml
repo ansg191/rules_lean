@@ -46,3 +46,12 @@ repos:
           - --warnings=-bzl-visibility,-print,-function-docstring-args,-function-docstring-return
       - id: buildifier-lint
         args: *args
+
+  # GitHub Actions workflows. The Go-built hook needs no installed actionlint or Docker:
+  # pre-commit builds it, downloading Go itself when there is none. `run:` scripts are also
+  # checked with shellcheck, but only where it is on PATH; without it that check is skipped.
+  # Runner labels it doesn't know are declared in .github/actionlint.yaml.
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
