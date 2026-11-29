@@ -449,3 +449,8 @@ access the first time.
   was evaluated and rejected: its latest release (3.0.0.beta.1, March 2025) does not load on
   Bazel 8+ without a patch, and its opam integration runs outside Bazel. Building Charon from
   source would also need the `rustc-dev` component, which rules_rs does not fetch.
+
+## License
+
+`rules_lean` is MIT licensed ([LICENSE](LICENSE)). The `aeneas` module is Apache-2.0
+([aeneas/LICENSE](aeneas/LICENSE)), matching upstream Aeneas and Charon.
