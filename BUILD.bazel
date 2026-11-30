@@ -1,0 +1,12 @@
+load("@rules_license//rules:license.bzl", "license")
+
+exports_files(["LICENSE"])
+
+# Applied to every target in this module by repo() in REPO.bazel.
+license(
+    name = "license",
+    package_name = "rules_lean",
+    copyright_notice = "Copyright (c) 2026 Anshul Gupta",
+    license_kinds = ["@rules_license//licenses/spdx:MIT"],
+    license_text = "LICENSE",
+)
