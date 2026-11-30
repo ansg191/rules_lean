@@ -55,3 +55,11 @@ repos:
     rev: v1.7.12
     hooks:
       - id: actionlint
+
+  # Shell lint for the wrapper scripts (files ending in .sh or starting with a shell
+  # shebang; the dialect comes from the shebang). The hook downloads the shellcheck binary
+  # itself. `rev` is the shellcheck version plus a packaging suffix.
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1-1
+    hooks:
+      - id: shellcheck

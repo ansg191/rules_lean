@@ -21,8 +21,8 @@ env:
 
 jobs:
   # The hooks in .pre-commit-config.yaml (Starlark formatting and lint, actionlint on these
-  # workflows, file hygiene), on every file. no-commit-to-branch only makes sense locally:
-  # it would fail pushes to main.
+  # workflows, shellcheck, file hygiene), on every file. no-commit-to-branch only makes
+  # sense locally: it would fail pushes to main.
   lint:
     runs-on: ubuntu-26.04
     env:
