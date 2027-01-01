@@ -36,7 +36,7 @@ repos:
 
   # Starlark formatting and lint. `rev` is the buildifier version.
   - repo: https://github.com/keith/pre-commit-buildifier
-    rev: 10.2.0
+    rev: 10.3.0
     hooks:
       - id: buildifier
         # Disabled on purpose: the unit tests and charon.bzl load private .bzl files,
@@ -60,6 +60,6 @@ repos:
   # shebang; the dialect comes from the shebang). The hook downloads the shellcheck binary
   # itself. `rev` is the shellcheck version plus a packaging suffix.
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1-1
+    rev: v0.12.0.1
     hooks:
       - id: shellcheck
